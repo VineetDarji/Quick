@@ -118,35 +118,84 @@
 
 
 
+// const express = require("express");
+// const router = express.Router();
+
+// const { runTaxEngine } = require("../engine/taxEngine");
+// const { validateTaxInput } = require("../validators/tax.validator");
+
+
+// // POST → Calculate tax
+// router.post("/calculate", (req, res) => {
+//   try {
+//         console.log("INPUT RECEIVED:", req.body);
+
+//           const result = runTaxEngine(req.body);
+
+//         console.log("FINAL TAX RESULT:", result);
+
+//         return res.status(200).json(result);
+//   } catch (error) {
+//                     console.error("TAX ROUTE ERROR:", error);
+
+//                     return res.status(500).json({
+//                                                   error: "Tax calculation failed",
+//                                                   message: error.message,
+//                     });
+//   }
+// });
+
+// // Health check
+// router.get("/health", (req, res) => {
+//   res.json({
+//     status: "Tax API is running 🚀",
+//   });
+// });
+
+// module.exports = router;
+
+
 const express = require("express");
 const router = express.Router();
 
 const { runTaxEngine } = require("../engine/taxEngine");
+const { validateTaxInput } = require("../validators/tax.validator");
 
-// POST → Calculate tax
 router.post("/calculate", (req, res) => {
-  try {
-    console.log("INPUT RECEIVED:", req.body);
+  console.log("INPUT RECEIVED:", req.body);
 
+  const validation = validateTaxInput(req.body);
+
+  if (!validation.isValid) {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: validation.errors,
+    });
+  }
+
+  try {
     const result = runTaxEngine(req.body);
 
-    console.log("FINAL TAX RESULT:", result);
-
-    return res.status(200).json(result);
+    return res.json({
+      success: true,
+      message: "Tax calculated successfully",
+      data: result,
+    });
   } catch (error) {
-    console.error("TAX ROUTE ERROR:", error);
+    console.error("TAX ENGINE ERROR:", error);
 
     return res.status(500).json({
-      error: "Tax calculation failed",
-      message: error.message,
+      success: false,
+      message: "Internal server error",
     });
   }
 });
 
-// Health check
 router.get("/health", (req, res) => {
   res.json({
-    status: "Tax API is running 🚀",
+    success: true,
+    message: "Tax API is running 🚀",
   });
 });
 
